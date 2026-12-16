@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>GWAI live overlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800;900&family=Barlow:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f7efd9;--lime:#c4f046;--red:#de2828;--ink:#101214;--glass:rgba(16,18,20,.78)}
+*{box-sizing:border-box;margin:0}
+html,body{background:transparent;width:1080px;height:1920px;overflow:hidden;font-family:'Barlow Condensed','Arial Narrow',sans-serif;color:var(--cream)}
+body.preview{background:linear-gradient(#3a2b55,#e86e48 45%,#ffc478 62%,#2e6034 63%,#46883e)}
+.box{position:absolute;background:var(--glass);border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+/* top-left live tag */
+#live{left:40px;top:60px;display:flex;align-items:center;gap:18px;padding:14px 26px 14px 16px}
+#live .pill{background:var(--red);border-radius:12px;padding:6px 18px;font-weight:900;font-size:44px;display:flex;align-items:center;gap:12px;letter-spacing:.5px}
+#live .dot{width:20px;height:20px;border-radius:50%;background:var(--cream);animation:blink 1.6s infinite}
+#live .who{font-size:34px;font-weight:800;line-height:1}
+#live .who small{display:block;font-size:26px;font-weight:600;color:var(--lime)}
+@keyframes blink{50%{opacity:.25}}
+/* scorebug */
+#bug{right:40px;top:60px;width:330px;padding:18px 24px;text-align:center}
+#bug .hole{font-size:30px;font-weight:600;color:#cfc8b4}
+#bug .hole b{color:var(--cream);font-size:44px;font-weight:900}
+#bug .tot{font-size:120px;font-weight:900;line-height:.95;color:var(--lime)}
+#bug .tot.over{color:var(--cream)}
+#bug .sub{font-size:28px;font-weight:600;color:#cfc8b4}
+#bug .strokes{display:flex;justify-content:center;gap:8px;margin-top:10px;min-height:22px}
+#bug .strokes i{width:22px;height:22px;border-radius:50%;background:var(--cream)}
+/* chat vs idiot */
+#vs{right:40px;top:400px;width:330px;padding:14px 20px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center}
+#vs .n{font-size:64px;font-weight:900;line-height:1}
+#vs .l{font-size:24px;font-weight:700;color:#cfc8b4}
+#vs .mid{font-size:30px;font-weight:800;color:var(--red);padding:0 8px}
+/* sunset */
+#sun{left:40px;top:210px;padding:10px 22px 10px 16px;display:flex;align-items:center;gap:14px;font-size:34px;font-weight:700}
+#sun svg{width:46px;height:46px}
+/* challenge */
+#chal{left:40px;right:400px;top:300px;padding:16px 24px;border-left:10px solid var(--lime);font-size:44px;font-weight:900;line-height:1.05}
+#chal small{display:block;font-size:24px;font-weight:700;color:var(--lime);letter-spacing:.5px}
+/* poll */
+#poll{left:40px;right:40px;top:1010px;padding:26px 32px;text-align:center;transform:translateY(40px);opacity:0;transition:.45s}
+#poll.on{transform:none;opacity:1}
+#poll .q{font-size:46px;font-weight:900}
+#poll .opts{display:flex;gap:22px;justify-content:center;margin-top:16px}
+#poll .opt{background:var(--cream);color:var(--ink);border-radius:16px;padding:10px 26px;font-size:46px;font-weight:900}
+#poll .opt b{color:var(--red)}
+#poll .res{font-size:84px;font-weight:900;color:var(--lime);line-height:1}
+/* swiped-in banner */
+#hook{left:40px;right:40px;top:860px;padding:22px 30px;background:var(--lime);color:var(--ink);font-size:46px;font-weight:900;line-height:1.08;transform:translateX(-120%);transition:transform .6s cubic-bezier(.2,.9,.2,1)}
+#hook.on{transform:none}
+#hook small{display:block;font-size:30px;font-weight:700}
+/* shoutout */
+#shout{left:40px;top:720px;padding:16px 28px;font-size:44px;font-weight:800;transform:translateX(-120%);transition:transform .5s}
+#shout.on{transform:none}
+#shout b{color:var(--lime)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="box" id="live"><div class="pill"><span class="dot"></span>LIVE</div><div class="who">Golf With an Idiot<small id="timer">0:00 live</small></div></div>
+<div class="box" id="sun"><svg viewBox="0 0 46 46"><circle cx="23" cy="28" r="11" fill="#ffc478"/><rect x="0" y="30" width="46" height="16" fill="#101214" opacity=".9"/><path d="M2 32h42" stroke="#de2828" stroke-width="3"/></svg><span id="sunt">Sunset soon</span></div>
+<div class="box hide" id="chal"><small>TODAY'S CHALLENGE</small><span id="chalt"></span></div>
+<div class="box" id="bug"><div class="hole">HOLE <b id="hole">1</b> · PAR <span id="par">4</span></div><div class="tot" id="tot">E</div><div class="sub" id="thru">thru 0 · Hernando Oaks</div><div class="strokes" id="strokes"></div></div>
+<div class="box" id="vs"><div><div class="n" id="vsc">0</div><div class="l">CHAT</div></div><div class="mid">VS</div><div><div class="n" id="vsi">0</div><div class="l">IDIOT</div></div></div>
+<div class="box" id="shout"></div>
+<div class="box" id="hook"><span id="hookt">Just swiped in? 20 handicap, live at Hernando Oaks.</span><small id="hooks">Call my next shot in chat: 1 fairway, 2 slice</small></div>
+<div class="box" id="poll"><div class="q" id="pq">CHAT CALLS IT</div><div class="opts" id="po"></div></div>
+
+<script>
+{
+const P=new URLSearchParams(location.search);
+if(P.has('preview'))document.body.classList.add('preview');
+const topic=P.get('id')||'gwai-dfabc17cd3';
+const $=i=>document.getElementById(i);
+let S={hole:1,par:4,strokes:0,toPar:0,thru:0,chat:0,idiot:0,poll:null,result:null,shout:'',chal:'',hooks:true,start:null,v:0};
+const opts={tee:[['1','FAIRWAY'],['2','SLICE'],['3','WORSE']],app:[['1','GREEN'],['2','SHORT'],['3','LONG']],putt:[['1','MAKE'],['2','MISS']]};
+const qs={tee:'CHAT CALLS THE TEE SHOT',app:'CHAT CALLS THE APPROACH',putt:'CHAT CALLS THE PUTT'};
+function fmt(n){return n===0?'E':(n>0?'+'+n:''+n)}
+function render(){
+  $('hole').textContent=S.hole;$('par').textContent=S.par;
+  $('tot').textContent=fmt(S.toPar);$('tot').classList.toggle('over',S.toPar>0);
+  $('thru').textContent='thru '+S.thru+(S.strokes?' · this hole: '+S.strokes:' · Hernando Oaks');
+  $('strokes').innerHTML='<i></i>'.repeat(Math.min(S.strokes,12));
+  $('vsc').textContent=S.chat;$('vsi').textContent=S.idiot;
+  $('chal').classList.toggle('hide',!S.chal);$('chalt').textContent=S.chal;
+  const p=$('poll');
+  if(S.result){$('pq').textContent='THE RESULT';$('po').innerHTML='';const r=document.createElement('div');r.className='res';r.textContent=S.result;$('po').append(r);p.classList.add('on')}
+  else if(S.poll&&opts[S.poll]){$('pq').textContent=qs[S.poll];$('po').innerHTML=opts[S.poll].map(([k,t])=>'<div class="opt"><b>'+k+'</b> '+t+'</div>').join('');p.classList.add('on')}
+  else p.classList.remove('on');
+}
+let shoutT;
+function apply(n){
+  const prevN=S._n;S=Object.assign(S,n);
+  if(S.shout&&S._n&&S._n!==prevN&&Date.now()-S._n<60000){const el=$('shout');el.textContent='';el.append('Welcome in, ');const b=document.createElement('b');b.textContent=S.shout;el.append(b);el.classList.add('on');clearTimeout(shoutT);shoutT=setTimeout(()=>el.classList.remove('on'),9000)}
+  render();
+}
+/* live timer: from state start, else page load */
+const loadT=Date.now();
+setInterval(()=>{const s=Math.floor((Date.now()-(S.start||loadT))/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;$('timer').textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')+' live'},1000);
+/* sunset for Spring Hill FL */
+function sunset(d){const lat=28.48,lng=-82.53,rad=Math.PI/180,N=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),lh=lng/15,t=N+((18-lh)/24),M=.9856*t-3.289;let L=M+1.916*Math.sin(M*rad)+.02*Math.sin(2*M*rad)+282.634;L=(L+360)%360;let RA=Math.atan(.91764*Math.tan(L*rad))/rad;RA=(RA+360)%360;RA=(RA+Math.floor(L/90)*90-Math.floor(RA/90)*90)/15;const sd=.39782*Math.sin(L*rad),cd=Math.cos(Math.asin(sd)),cosH=(Math.cos(90.833*rad)-sd*Math.sin(lat*rad))/(cd*Math.cos(lat*rad)),H=Math.acos(cosH)/rad/15,T=H+RA-.06571*t-6.622,UT=((T-lh)%24+24)%24;const r=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));r.setUTCMinutes(Math.round(UT*60));return r}
+function sunTick(){const now=new Date(),ss=sunset(now),m=Math.round((ss-now)/6e4);$('sunt').textContent=m>90?'Sunset at '+ss.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):m>0?'Sunset in '+m+' min':m>-25?'Golden hour is over. Glow mode.':'Night golf, apparently'}
+sunTick();setInterval(sunTick,30000);
+/* rotating "just swiped in" hook */
+const hooks=[['Just swiped in? 20 handicap, live at Hernando Oaks.','Call my next shot in chat: 1 fairway, 2 slice'],['New here? Chat is keeping score against me.','Type 1 or 2 before every shot'],['Drop where you\'re watching from.','I\'ll say hi on the next walk'],['Stick around for the sunset holes.','Golden hour, bad swings, good vibes']];
+let hi=0;
+function hookCycle(){if(!S.hooks)return;const [a,b]=hooks[hi++%hooks.length];$('hookt').textContent=a;$('hooks').textContent=b;$('hook').classList.add('on');setTimeout(()=>$('hook').classList.remove('on'),9000)}
+setTimeout(hookCycle,4000);setInterval(hookCycle,75000);
+/* state relay */
+async function last(){try{const r=await fetch('https://ntfy.sh/'+topic+'/json?poll=1&since=12h');const t=await r.text();const lines=t.trim().split('\n').filter(Boolean);for(let i=lines.length-1;i>=0;i--){const m=JSON.parse(lines[i]);if(m.event==='message'){apply(JSON.parse(m.message));break}}}catch(e){}}
+function listen(){const es=new EventSource('https://ntfy.sh/'+topic+'/sse');es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.message)apply(JSON.parse(m.message))}catch(_){}};es.onerror=()=>{es.close();setTimeout(listen,4000)}}
+render();last().then(listen);
+}
+</script>
+</body>
+</html>

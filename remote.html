@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GWAI overlay remote</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f7efd9;--lime:#c4f046;--red:#de2828;--ink:#101214;--card:#1c1f22}
+*{box-sizing:border-box;margin:0}
+body{background:var(--ink);color:var(--cream);font:16px/1.4 Barlow,system-ui,sans-serif;padding:14px 14px 40px;max-width:520px;margin:auto}
+h1{font:900 30px 'Barlow Condensed',sans-serif;display:flex;justify-content:space-between;align-items:center}
+h1 span{font:700 14px Barlow;color:#9a9484}
+h1 span.ok{color:var(--lime)}h1 span.bad{color:var(--red)}
+h2{font:700 15px Barlow;color:#9a9484;margin:18px 0 8px}
+.score{background:var(--card);border-radius:16px;padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:6px}
+.score b{display:block;font:900 40px 'Barlow Condensed';color:var(--lime)}
+.row{display:grid;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));gap:8px;margin-top:8px}
+button{font:900 22px 'Barlow Condensed',sans-serif;min-height:56px;border:0;border-radius:14px;background:var(--card);color:var(--cream);cursor:pointer}
+button:active{transform:scale(.97)}
+button.lime{background:var(--lime);color:var(--ink)}button.red{background:var(--red)}button.on{outline:3px solid var(--lime)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lime)}
+input{width:100%;font:16px Barlow;padding:14px;border-radius:12px;border:0;background:var(--card);color:var(--cream)}
+.inl{display:grid;grid-template-columns:1fr auto;gap:8px}
+.inl button{padding:0 18px}
+p.note{color:#9a9484;font-size:14px;margin-top:20px}
+</style>
+</head>
+<body>
+<h1>Overlay remote <span id="st">connecting…</span></h1>
+
+<h2>Score</h2>
+<div class="score"><div>Hole<b id="h">1</b></div><div>Strokes<b id="s">0</b></div><div>To par<b id="t">E</b></div></div>
+<div class="row"><button id="sm">− stroke</button><button class="lime" id="sp" style="grid-column:span 2">+ STROKE</button></div>
+<div class="row"><button id="p3">Par 3</button><button id="p4">Par 4</button><button id="p5">Par 5</button></div>
+<div class="row" style="--c:2"><button id="hb">◀ Back a hole</button><button class="lime" id="hn">Hole done ▶</button></div>
+
+<h2>Chat calls it</h2>
+<div class="row"><button id="qt">Tee shot</button><button id="qa">Approach</button><button id="qp">Putt</button></div>
+<div class="row"><button class="lime" id="rc">Chat was right</button><button class="red" id="ri">Chat was wrong</button><button id="qx">Hide</button></div>
+
+<h2>Shout out a viewer</h2>
+<div class="inl"><input id="nm" placeholder="Their name" autocomplete="off"><button class="lime" id="ns">Show</button></div>
+
+<h2>Challenge banner</h2>
+<div class="inl"><input id="ch" placeholder="e.g. Break 45 or I buy the next bucket" autocomplete="off"><button class="lime" id="cs">Set</button></div>
+<div class="row" style="--c:2"><button id="cx">Clear challenge</button><button id="hk">"Just swiped in" pop-ups: on</button></div>
+
+<h2>Round</h2>
+<div class="row" style="--c:2"><button id="go">Start live timer now</button><button class="red" id="rs">New round (reset)</button></div>
+<p class="note">Updates show on the stream in about a second. Keep this page open on your phone; it remembers the round if you close it.</p>
+
+<script>
+{
+const P=new URLSearchParams(location.search),topic=P.get('id')||'gwai-dfabc17cd3';
+const $=i=>document.getElementById(i);
+const blank={hole:1,par:4,strokes:0,toPar:0,thru:0,chat:0,idiot:0,poll:null,result:null,shout:'',chal:'',hooks:true,start:null};
+let S;try{S=JSON.parse(localStorage.getItem('gwai-'+topic))||{...blank}}catch(e){S={...blank}}
+const fmt=n=>n===0?'E':(n>0?'+'+n:''+n);
+let tm,resT;
+function send(){
+  try{localStorage.setItem('gwai-'+topic,JSON.stringify(S))}catch(e){}
+  draw();clearTimeout(tm);
+  tm=setTimeout(async()=>{try{const r=await fetch('https://ntfy.sh/'+topic,{method:'POST',body:JSON.stringify(S)});$('st').textContent=r.ok?'live ✓':'relay busy, retrying';$('st').className=r.ok?'ok':'bad';if(!r.ok)setTimeout(send,6000)}catch(e){$('st').textContent='no signal, retrying';$('st').className='bad';setTimeout(send,6000)}},500);
+}
+function draw(){
+  $('h').textContent=S.hole;$('s').textContent=S.strokes;$('t').textContent=fmt(S.toPar);
+  for(const p of[3,4,5])$('p'+p).classList.toggle('on',S.par===p);
+  $('qt').classList.toggle('on',S.poll==='tee');$('qa').classList.toggle('on',S.poll==='app');$('qp').classList.toggle('on',S.poll==='putt');
+  $('hk').textContent='"Just swiped in" pop-ups: '+(S.hooks?'on':'off');
+}
+const on=(id,f)=>$(id).addEventListener('click',()=>{f();send()});
+on('sp',()=>S.strokes++);on('sm',()=>S.strokes=Math.max(0,S.strokes-1));
+for(const p of[3,4,5])on('p'+p,()=>S.par=p);
+on('hn',()=>{if(S.strokes){S.toPar+=S.strokes-S.par;S.thru++}S.hole=Math.min(18,S.hole+1);S.strokes=0;S.par=4;S.poll=null;S.result=null});
+on('hb',()=>{S.hole=Math.max(1,S.hole-1);S.strokes=0});
+const poll=k=>{S.poll=k;S.result=null};
+on('qt',()=>poll('tee'));on('qa',()=>poll('app'));on('qp',()=>poll('putt'));
+const res=(txt,who)=>{S[who]++;S.result=txt;S.poll=null;clearTimeout(resT);resT=setTimeout(()=>{S.result=null;send()},8000)};
+on('rc',()=>res('CHAT CALLED IT','chat'));on('ri',()=>res('CHAT WAS WRONG','idiot'));
+on('qx',()=>{S.poll=null;S.result=null});
+on('ns',()=>{const n=$('nm').value.trim();if(n){S.shout=n;S._n=Date.now();$('nm').value=''}});
+on('cs',()=>S.chal=$('ch').value.trim());on('cx',()=>{S.chal='';$('ch').value=''});
+on('hk',()=>S.hooks=!S.hooks);
+on('go',()=>S.start=Date.now());
+$('rs').addEventListener('click',()=>{$('rs').textContent==='Tap again to reset'?(S={...blank},$('rs').textContent='New round (reset)',send()):($('rs').textContent='Tap again to reset',setTimeout(()=>$('rs').textContent='New round (reset)',3000))});
+draw();send();
+}
+</script>
+</body>
+</html>
