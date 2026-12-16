@@ -109,11 +109,14 @@ const hooks=[['Just swiped in? 20 handicap, live at Hernando Oaks.','Call my nex
 let hi=0;
 function hookCycle(){if(!S.hooks)return;const [a,b]=hooks[hi++%hooks.length];$('hookt').textContent=a;$('hooks').textContent=b;$('hook').classList.add('on');setTimeout(()=>$('hook').classList.remove('on'),9000)}
 setTimeout(hookCycle,4000);setInterval(hookCycle,75000);
-/* state relay */
-async function last(){try{const r=await fetch('https://ntfy.sh/'+topic+'/json?poll=1&since=12h');const t=await r.text();const lines=t.trim().split('\n').filter(Boolean);for(let i=lines.length-1;i>=0;i--){const m=JSON.parse(lines[i]);if(m.event==='message'){apply(JSON.parse(m.message));break}}}catch(e){}}
-function listen(){const es=new EventSource('https://ntfy.sh/'+topic+'/sse');es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.message)apply(JSON.parse(m.message))}catch(_){}};es.onerror=()=>{es.close();setTimeout(listen,4000)}}
-render();last().then(listen);
+/* state relay: two public MQTT brokers, retained message = current state, newest ts wins */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],TOPIC='gwai/'+topic.replace(/^gwai-/,'')+'/state';
+let lastTs=0;
+function onMsg(_,m){try{const n=JSON.parse(m.toString());if((n.ts||0)>=lastTs){lastTs=n.ts||0;apply(n)}}catch(e){}}
+function connectAll(){if(!window.mqtt)return setTimeout(connectAll,500);for(const u of BROKERS){const c=mqtt.connect(u,{reconnectPeriod:3000,connectTimeout:8000,clean:true});c.on('connect',()=>c.subscribe(TOPIC,{qos:1}));c.on('message',onMsg)}}
+render();connectAll();
 }
 </script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 </body>
 </html>

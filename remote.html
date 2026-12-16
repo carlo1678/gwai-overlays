@@ -48,8 +48,9 @@ p.note{color:#9a9484;font-size:14px;margin-top:20px}
 
 <h2>Round</h2>
 <div class="row" style="--c:2"><button id="go">Start live timer now</button><button class="red" id="rs">New round (reset)</button></div>
-<p class="note">Updates show on the stream in about a second. Keep this page open on your phone; it remembers the round if you close it.</p>
+<p class="note">Updates show on the stream in about a second. The 2/2 means both relays are connected; 1/2 still works. Keep this page open on your phone; it remembers the round if you close it.</p>
 
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const P=new URLSearchParams(location.search),topic=P.get('id')||'gwai-dfabc17cd3';
@@ -58,11 +59,15 @@ const blank={hole:1,par:4,strokes:0,toPar:0,thru:0,chat:0,idiot:0,poll:null,resu
 let S;try{S=JSON.parse(localStorage.getItem('gwai-'+topic))||{...blank}}catch(e){S={...blank}}
 const fmt=n=>n===0?'E':(n>0?'+'+n:''+n);
 let tm,resT;
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],TOPIC='gwai/'+topic.replace(/^gwai-/,'')+'/state';
+const clients=BROKERS.map(u=>{const c=mqtt.connect(u,{reconnectPeriod:3000,connectTimeout:8000});c.on('connect',()=>{status();send()});c.on('close',status);return c});
+function status(){const n=clients.filter(c=>c.connected).length;$('st').textContent=n?'live ✓ ('+n+'/2)':'no signal, retrying';$('st').className=n?'ok':'bad'}
 function send(){
   try{localStorage.setItem('gwai-'+topic,JSON.stringify(S))}catch(e){}
   draw();clearTimeout(tm);
-  tm=setTimeout(async()=>{try{const r=await fetch('https://ntfy.sh/'+topic,{method:'POST',body:JSON.stringify(S)});$('st').textContent=r.ok?'live ✓':'relay busy, retrying';$('st').className=r.ok?'ok':'bad';if(!r.ok)setTimeout(send,6000)}catch(e){$('st').textContent='no signal, retrying';$('st').className='bad';setTimeout(send,6000)}},500);
+  tm=setTimeout(()=>{S.ts=Date.now();const msg=JSON.stringify(S);for(const c of clients)if(c.connected)c.publish(TOPIC,msg,{retain:true,qos:1});status()},250);
 }
+setInterval(status,3000);
 function draw(){
   $('h').textContent=S.hole;$('s').textContent=S.strokes;$('t').textContent=fmt(S.toPar);
   for(const p of[3,4,5])$('p'+p).classList.toggle('on',S.par===p);
