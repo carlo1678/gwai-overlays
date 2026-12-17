@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>GWAI scene</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f7efd9;--lime:#c4f046;--red:#de2828;--ink:#101214}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;font-family:'Barlow Condensed','Arial Narrow',sans-serif;color:var(--cream);background:linear-gradient(#1e183e 0%,#5a2f5a 30%,#e2684a 55%,#ffc67a 66%,#ffc67a 66.5%,#1c2e22 67%,#2e6034 80%,#46883e 100%)}
+svg.land{position:absolute;left:0;bottom:0;width:1080px;height:760px}
+.sun{position:absolute;left:600px;top:1080px;width:220px;height:220px;border-radius:50%;background:#ffecbe;box-shadow:0 0 160px 70px rgba(255,214,150,.65)}
+.card{position:absolute;left:60px;right:60px;top:300px;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:16px;background:var(--red);border-radius:18px;padding:10px 30px;font-size:58px;font-weight:900}
+.pill i{width:26px;height:26px;border-radius:50%;background:var(--cream);animation:b 1.6s infinite}
+@keyframes b{50%{opacity:.25}}
+h1{font-size:210px;font-weight:900;line-height:.9;color:var(--lime);margin-top:40px;text-shadow:0 8px 0 #101214,0 0 40px rgba(0,0,0,.35)}
+h2{font-size:84px;font-weight:900;line-height:1;margin-top:26px;text-shadow:0 5px 0 #101214}
+.big{font-size:230px;font-weight:900;line-height:1;margin-top:20px;font-variant-numeric:tabular-nums;text-shadow:0 8px 0 #101214}
+.line{position:absolute;left:60px;right:60px;top:1450px;background:rgba(16,18,20,.82);border-radius:24px;padding:26px 30px;text-align:center;font-size:52px;font-weight:800;line-height:1.1;transition:opacity .6s}
+.line small{display:block;font-size:34px;font-weight:600;color:var(--lime);margin-top:6px}
+.foot{position:absolute;left:0;right:0;top:1660px;text-align:center;font-size:44px;font-weight:800}
+.foot b{color:var(--lime)}
+.hide{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sun"></div>
+<svg class="land" viewBox="0 0 1080 760" preserveAspectRatio="none">
+<path d="M0 120 Q40 70 90 100 T190 80 Q240 30 300 90 T420 70 Q470 20 540 80 T660 60 Q720 10 780 75 T900 60 Q960 30 1010 85 T1080 70 V760 H0Z" fill="#1b2d21"/>
+<path d="M0 210 Q270 150 540 200 T1080 180 V760 H0Z" fill="#2e6034"/>
+<path d="M0 360 Q300 300 600 350 T1080 330 V760 H0Z" fill="#46883e"/>
+<ellipse cx="760" cy="300" rx="150" ry="28" fill="#6db450"/>
+<path d="M760 300 V170" stroke="#f0ecdc" stroke-width="7"/><path d="M764 172 L840 194 L764 216Z" fill="#de2828"/>
+</svg>
+<div class="card" id="card"></div>
+<div class="line" id="line"></div>
+<div class="foot">YouTube <b>@golfwithanidiot</b> · Hernando Oaks</div>
+<script>
+{
+const P=new URLSearchParams(location.search),$=i=>document.getElementById(i);
+const s=(P.get('s')||'starting').toLowerCase(),title=P.get('title')||'AFTERNOON NINE';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mmss=sec=>{sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const t0=Date.now();
+let lines=[];
+if(s==='brb'){
+  $('card').innerHTML='<div class="pill"><i></i>STILL LIVE</div><h1>BE RIGHT<br>BACK</h1><div class="big" id="clk" style="font-size:120px">0:00</div><h2 style="font-size:44px;color:#cfc8b4">away so far</h2>';
+  lines=[['Walking to the next tee.','Or looking for my ball. Probably that.'],['Don\'t go anywhere.','Chat: call my next tee shot. 1 fairway, 2 slice.'],['Quick break.','Drop where you\'re watching from.'],['New here?','20 handicap, live at Hernando Oaks. Subscribe.']];
+  setInterval(()=>$('clk').textContent=mmss((Date.now()-t0)/1000),1000);
+}else if(s==='end'){
+  $('card').innerHTML='<div class="pill" style="background:#2e6034"><i style="animation:none;background:#c4f046"></i>THAT\'S A WRAP</div><h1 style="font-size:150px">THANKS FOR<br>HANGING OUT</h1><h2>See you next round</h2>';
+  lines=[['Subscribe for the next stream.','YouTube @golfwithanidiot'],['Shorts from this round drop this week.','The good shots. And the other ones.'],['Follow on Instagram & TikTok.','Golf With an Idiot']];
+}else{
+  const at=P.get('at');let target=t0+5*60000;
+  if(at&&/^\d{1,2}:\d{2}$/.test(at)){const [h,m]=at.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);target=d.getTime()}
+  $('card').innerHTML='<div class="pill"><i></i>LIVE</div><h1>STARTING<br>SOON</h1><div class="big" id="clk">5:00</div><h2>'+esc(title)+'</h2>';
+  lines=[['Grab a drink, pull up a chair.','First tee in a few.'],['Drop where you\'re watching from.','And your handicap, or "never played."'],['Chat calls my shots today.','1 fairway, 2 slice, 3 worse.']];
+  setInterval(()=>{const left=(target-Date.now())/1000;$('clk').textContent=left>0?mmss(left):'ANY SEC';},500);
+}
+let i=0;
+function rot(){const [a,b]=lines[i++%lines.length],el=$('line');el.style.opacity=0;setTimeout(()=>{el.textContent=a;const sm=document.createElement('small');sm.textContent=b;el.append(sm);el.style.opacity=1},500)}
+rot();setInterval(rot,8000);
+}
+</script>
+</body>
+</html>
