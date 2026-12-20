@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>GWAI holiday overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--glass:rgba(10,30,22,.74);--red:#c8202e;--gold:#f2c25a;--cream:#fbf5e8;--mint:#9fe3b4;--line:rgba(242,194,90,.55)}
+*{box-sizing:border-box;margin:0}
+html,body{background:transparent;width:1080px;height:1920px;overflow:hidden;font-family:'Barlow Condensed','Arial Narrow',sans-serif;color:var(--cream)}
+body.preview{background:linear-gradient(#24324a,#8a6a66 45%,#e9b27e 62%,#2b5a33 63%,#3f7d3a)}
+canvas#snow{position:absolute;inset:0;pointer-events:none}
+.box{position:absolute;background:var(--glass);border:2px solid var(--line);border-radius:22px;box-shadow:0 8px 26px rgba(0,0,0,.32);backdrop-filter:blur(6px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" width="1080" height="1920"></canvas>
+
+<style>
+#lights{position:absolute;left:0;top:0;width:1080px;height:70px;pointer-events:none}
+#lights circle{animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.45}}
+</style>
+<svg id="lights" viewBox="0 0 1080 70"></svg>
+
+<style>
+#live{left:40px;top:78px;display:flex;align-items:center;gap:18px;padding:12px 24px 12px 14px}
+#live .pill{position:relative;background:var(--red);border-radius:12px;padding:6px 18px;font-weight:900;font-size:42px;display:flex;align-items:center;gap:12px}
+#live .dot{width:18px;height:18px;border-radius:50%;background:var(--cream);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.3}}
+#live .hat{position:absolute;left:-16px;top:-30px;width:58px;height:46px;transform:rotate(-18deg)}
+#live .who{font-size:34px;font-weight:800;line-height:1}
+#live .who small{display:block;font-size:26px;font-weight:600;color:var(--gold)}
+.chip{left:40px;padding:9px 20px 9px 14px;display:flex;align-items:center;gap:12px;font-size:32px;font-weight:700}
+.chip svg{width:38px;height:38px;flex:none}
+#xm{top:205px}#sun{top:278px}
+</style>
+<div class="box" id="live"><div class="pill"><svg class="hat" viewBox="0 0 58 46"><path d="M6 38 C14 14 30 4 50 10 L46 22 C38 18 30 22 26 38Z" fill="#c8202e"/><rect x="2" y="34" width="34" height="11" rx="5.5" fill="#fbf5e8"/><circle cx="50" cy="10" r="7" fill="#fbf5e8"/></svg><span class="dot"></span>LIVE</div><div class="who">Golf With an Idiot<small id="timer">0:00 live</small></div></div>
+<div class="box chip" id="xm"><svg viewBox="0 0 38 38"><rect x="5" y="15" width="28" height="19" rx="3" fill="#c8202e"/><rect x="3" y="10" width="32" height="7" rx="2" fill="#e23b48"/><rect x="17" y="10" width="4" height="24" fill="#f2c25a"/><path d="M19 10 C13 2 7 6 12 10 M19 10 C25 2 31 6 26 10" stroke="#f2c25a" stroke-width="3" fill="none"/></svg><span id="xmt">Christmas is close</span></div>
+<div class="box chip" id="sun"><svg viewBox="0 0 38 38"><circle cx="19" cy="23" r="9" fill="#f2c25a"/><rect x="0" y="25" width="38" height="13" fill="#0a1e16"/><path d="M2 26h34" stroke="#c8202e" stroke-width="3"/></svg><span id="sunt">Sunset soon</span></div>
+
+<style>
+#badge{right:40px;top:78px;width:320px;padding:16px 20px;text-align:center}
+#badge .t{font-size:84px;font-weight:900;line-height:.95;color:var(--gold)}
+#badge .c{font-size:32px;font-weight:800;margin-top:4px}
+#badge .n{display:inline-block;margin-top:8px;font-size:26px;font-weight:800;background:var(--red);border-radius:10px;padding:2px 14px}
+#wx{right:40px;top:322px;width:320px;padding:14px 18px;display:flex;align-items:center;gap:16px}
+#wx svg{width:80px;height:80px;flex:none}
+#wxa path{transform-origin:32px 32px;transition:transform 1s}
+#wx .w{font-size:48px;font-weight:900;line-height:1;color:var(--mint)}
+#wx .d{font-size:26px;font-weight:700}
+#wx .t{font-size:24px;font-weight:600;color:#d6d0bd}
+</style>
+<div class="box" id="badge"><div class="t" id="clock">3:00</div><div class="c">HERNANDO OAKS</div><div class="n" id="phase">RANGE SESSION</div></div>
+<div class="box" id="wx"><svg id="wxa" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="rgba(242,194,90,.7)" stroke-width="3"/><path d="M32 8 L44 40 L32 33 L20 40 Z" fill="#9fe3b4"/></svg><div><div class="w" id="wxw">-- mph</div><div class="d" id="wxd">wind</div><div class="t" id="wxt">--°F</div></div></div>
+
+<style>
+#hook{left:40px;right:40px;top:860px;padding:20px 28px;border-left:10px solid var(--gold);font-size:44px;font-weight:900;line-height:1.08;transform:translateX(-115%);opacity:0;transition:transform .7s cubic-bezier(.2,.9,.2,1),opacity .5s}
+#hook.on{transform:none;opacity:1}
+#hook small{display:block;font-size:30px;font-weight:700;color:var(--gold);margin-top:4px}
+#poll{left:40px;right:40px;top:1010px;padding:22px 28px;text-align:center;transform:translateY(30px);opacity:0;transition:.55s}
+#poll.on{transform:none;opacity:1}
+#poll .q{font-size:42px;font-weight:900;letter-spacing:.3px}
+#poll .q b{color:var(--gold)}
+#poll .opts{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+#poll .opt{background:var(--cream);color:#10201a;border-radius:14px;padding:8px 22px;font-size:40px;font-weight:900}
+#poll .opt b{color:var(--red)}
+</style>
+<div class="box" id="hook"><span id="hookt"></span><small id="hooks"></small></div>
+<div class="box" id="poll"><div class="q" id="pq"></div><div class="opts" id="po"></div></div>
+
+<script>
+{
+const P=new URLSearchParams(location.search),$=i=>document.getElementById(i);
+if(P.has('preview'))document.body.classList.add('preview');
+const t0=Date.now();
+/* range for the first N minutes after load (default 25), or until ?course=HH:MM */
+let courseAt=t0+(+(P.get('range')||25))*60000;
+const ca=P.get('course');if(ca&&/^\d{1,2}:\d{2}$/.test(ca)){const [h,m]=ca.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);courseAt=d.getTime()}
+const onRange=()=>Date.now()<courseAt;
+
+/* string lights */
+{const svg=$('lights'),n=17,cols=['#ff5a5a','#7be39a','#ffd36a','#8cc8ff'];let h='<path d="M0 8 Q135 40 270 10 T540 10 T810 10 T1080 8" stroke="#1c2a22" stroke-width="3" fill="none"/>';
+for(let i=0;i<n;i++){const x=20+i*(1040/(n-1)),ph=(x%270)/270,y=12+26*Math.sin(Math.PI*ph);const c=cols[i%4];
+h+='<circle cx="'+x+'" cy="'+(y+12)+'" r="16" fill="'+c+'" opacity=".28" style="animation-delay:'+(i*0.37%3.2)+'s"/><rect x="'+(x-4)+'" y="'+(y-2)+'" width="8" height="7" fill="#3a3a3a"/><ellipse cx="'+x+'" cy="'+(y+12)+'" rx="7" ry="10" fill="'+c+'"/>'}
+svg.innerHTML=h}
+
+/* light snow: few small flakes, slow */
+if(P.get('snow')!=='0'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const cv=$('snow'),cx=cv.getContext('2d'),N=+(P.get('flakes')||38),fl=[];
+  for(let i=0;i<N;i++)fl.push({x:Math.random()*1080,y:Math.random()*1920,r:1.4+Math.random()*3,s:.35+Math.random()*.8,d:Math.random()*6.28,a:.35+Math.random()*.45});
+  (function draw(){cx.clearRect(0,0,1080,1920);for(const f of fl){f.y+=f.s;f.d+=.01;f.x+=Math.sin(f.d)*.35;if(f.y>1930){f.y=-10;f.x=Math.random()*1080}
+    cx.globalAlpha=f.a;cx.fillStyle='#fff';cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}requestAnimationFrame(draw)})();
+}
+
+/* timer, clock, phase, christmas countdown */
+const mm=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+setInterval(()=>$('timer').textContent=mm(Math.floor((Date.now()-t0)/1000))+' live',1000);
+function slow(){const n=new Date();$('clock').textContent=n.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'');
+  $('phase').textContent=onRange()?'RANGE SESSION':'FRONT 9';
+  const xm=new Date(n.getFullYear(),11,25),days=Math.ceil((xm-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
+  $('xmt').textContent=days>1?days+' days till Christmas':days===1?'Christmas Eve tomorrow':days===0?'Merry Christmas!':'Happy holidays'}
+slow();setInterval(slow,15000);
+
+/* sunset, Spring Hill FL */
+function sunset(d){const lat=28.48,lng=-82.53,rad=Math.PI/180,N=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),lh=lng/15,t=N+((18-lh)/24),M=.9856*t-3.289;let L=M+1.916*Math.sin(M*rad)+.02*Math.sin(2*M*rad)+282.634;L=(L+360)%360;let RA=Math.atan(.91764*Math.tan(L*rad))/rad;RA=(RA+360)%360;RA=(RA+Math.floor(L/90)*90-Math.floor(RA/90)*90)/15;const sd=.39782*Math.sin(L*rad),cd=Math.cos(Math.asin(sd)),cosH=(Math.cos(90.833*rad)-sd*Math.sin(lat*rad))/(cd*Math.cos(lat*rad)),H=Math.acos(cosH)/rad/15,T=H+RA-.06571*t-6.622,UT=((T-lh)%24+24)%24;const r=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));r.setUTCMinutes(Math.round(UT*60));return r}
+function sunTick(){const now=new Date(),ss=sunset(now),m=Math.round((ss-now)/6e4);$('sunt').textContent=m>90?'Sunset at '+ss.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):m>0?'Sunset in '+m+' min':'Under the lights now'}
+sunTick();setInterval(sunTick,30000);
+
+/* weather at Hernando Oaks */
+const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'],dn=d=>DIRS[Math.round(((d%360)+360)%360/22.5)%16];
+const WMO={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Fog',48:'Fog',51:'Drizzle',53:'Drizzle',55:'Drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',80:'Showers',81:'Showers',82:'Heavy showers',95:'Storms',96:'Storms',99:'Storms'};
+function showWx(mph,g,dir,tf,txt){$('wxw').textContent=Math.round(mph)+' mph';$('wxd').textContent=dn(dir)+' wind'+(g&&g>mph+4?' · gusts '+Math.round(g):'');$('wxt').textContent=Math.round(tf)+'°F · '+(txt||'');$('wxa').querySelector('path').style.transform='rotate('+((dir+180)%360)+'deg)'}
+async function wx(){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=28.497&longitude=-82.465&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FNew_York');if(!r.ok)throw 0;const c=(await r.json()).current;showWx(c.wind_speed_10m,c.wind_gusts_10m,c.wind_direction_10m,c.temperature_2m,WMO[c.weather_code]||'');return}catch(e){}
+  try{const p=(await (await fetch('https://api.weather.gov/stations/KBKV/observations/latest')).json()).properties;showWx((p.windSpeed.value||0)/1.609,p.windGust&&p.windGust.value?p.windGust.value/1.609:0,p.windDirection.value||0,p.temperature.value*9/5+32,p.textDescription)}catch(e){$('wx').style.display='none'}}
+wx();setInterval(wx,300000);
+
+/* rotating banner: range lines first, course lines after */
+const RANGE=[['Range session. Ask me anything in chat.','Swing, gear, golf, life. All fair game.'],['Rate this swing 1 to 10.','Be honest. Santa\'s watching.'],['New here? Drop a tree in chat.','20 handicap warming up for the front 9 at Hernando Oaks.'],['Where are you watching from?','Say hi, I\'ll shout you out.']];
+const COURSE=[['Just swiped in? Front 9 at Hernando Oaks.','20 handicap, live. Call my shots in chat.'],['Naughty or nice?','Call my tee shot: 1 nice (fairway), 2 naughty (slice).'],['Subscribe. It\'s the gift that costs $0.','Shorts from this round drop this week.'],['Stick around for the sunset holes.','Golden hour, bad swings, good vibes.']];
+let hi=0;function hook(){const L=onRange()?RANGE:COURSE,[a,b]=L[hi++%L.length];$('hookt').textContent=a;$('hooks').textContent=b;$('hook').classList.add('on');setTimeout(()=>$('hook').classList.remove('on'),9000)}
+setTimeout(hook,4000);setInterval(hook,60000);
+
+/* auto poll card */
+const PR=[['<b>RATE</b> MY NEXT SWING',[['1-10','IN CHAT']]],['<b>CALL IT:</b> NEXT RANGE BALL',[['1','STRAIGHT'],['2','SLICE'],['3','SHANK']]]];
+const PC=[['<b>NAUGHTY OR NICE?</b> TEE SHOT',[['1','FAIRWAY'],['2','SLICE'],['3','COAL']]],['<b>CHAT CALLS</b> THE APPROACH',[['1','GREEN'],['2','SHORT'],['3','LONG']]],['<b>CHAT CALLS</b> THE PUTT',[['1','MAKE'],['2','MISS']]]];
+let pi=0;function poll(){const L=onRange()?PR:PC,[q,o]=L[pi++%L.length];$('pq').innerHTML=q;$('po').innerHTML=o.map(([k,t])=>'<div class="opt"><b>'+k+'</b> '+t+'</div>').join('');$('poll').classList.add('on');setTimeout(()=>$('poll').classList.remove('on'),30000)}
+setTimeout(poll,40000);setInterval(poll,150000);
+}
+</script>
+</body>
+</html>
