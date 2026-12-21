@@ -120,7 +120,7 @@ function sunset(d){const lat=28.48,lng=-82.53,rad=Math.PI/180,N=Math.floor((d-ne
 function sunTick(){const now=new Date(),ss=sunset(now),m=Math.round((ss-now)/6e4);$('sunt').textContent=m>90?'Sunset at '+ss.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):m>0?'Sunset in '+m+' min':m>-25?'Golden hour is over. Glow mode.':'Night golf, apparently'}
 sunTick();setInterval(sunTick,30000);
 /* rotating "just swiped in" hook */
-const hooks=[['Just swiped in? 20 handicap, live at Hernando Oaks.','Call my next shot in chat: 1 fairway, 2 slice'],['New here? Chat is keeping score against me.','Type 1 or 2 before every shot'],['Drop where you\'re watching from.','I\'ll say hi on the next walk'],['Stick around for the sunset holes.','Golden hour, bad swings, good vibes'],['Like the vibe? Subscribe.','Shorts from this round drop on the channel']];
+const hooks=[['Just swiped in? 20 handicap, live at Hernando Oaks.','Call my next shot in chat: 1 fairway, 2 slice'],['Join the Village Idiots on Discord.','Link in the description \u00b7 Idiot of the Week'],['Send me your worst swing.','Idiot of the Week voting happens on the Discord'],['New here? Chat is keeping score against me.','Type 1 or 2 before every shot'],['Drop where you\'re watching from.','I\'ll say hi on the next walk'],['Stick around for the sunset holes.','Golden hour, bad swings, good vibes'],['Like the vibe? Subscribe.','Shorts from this round drop on the channel']];
 let hi=0;
 function hookCycle(){if(!S.hooks)return;const [a,b]=hooks[hi++%hooks.length];$('hookt').textContent=a;$('hooks').textContent=b;$('hook').classList.add('on');setTimeout(()=>$('hook').classList.remove('on'),9000)}
 setTimeout(hookCycle,4000);setInterval(hookCycle,60000);
