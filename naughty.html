@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>GWAI Naughty or Nice overlay</title>
+<!-- 1080x1920 web widget. Options: ?snow=0  ?dares=0  ?gift=12 (minutes)  ?preview=1  ?t=SECONDS (jump ahead, for testing) -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+:root{--glass:rgba(16,40,32,.82);--red:#e02e2e;--lime:#d7ee89;--cream:#f7f3e1;--gold:#ffce78;--ink:#10281f}
+*{box-sizing:border-box;margin:0}
+html,body{background:transparent;width:1080px;height:1920px;overflow:hidden;font-family:'Barlow Condensed','Arial Narrow',sans-serif;color:var(--cream)}
+body.preview{background:linear-gradient(#6f8fb4,#e9c08e 48%,#38623a 49%,#4b8a45)}
+canvas{position:absolute;inset:0}
+.box{position:absolute;background:var(--glass);border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.cane{border:7px solid transparent;background:linear-gradient(var(--ink),var(--ink)) padding-box,repeating-linear-gradient(45deg,var(--red) 0 16px,var(--cream) 16px 32px) border-box}
+</style>
+</head>
+<body>
+<canvas id="snow" width="1080" height="1920"></canvas>
+<style>
+#lights{position:absolute;left:0;top:0;width:1080px;height:70px}
+#lights g{animation:tw 3.2s ease-in-out infinite}
+@keyframes tw{50%{opacity:.5}}
+</style>
+<svg id="lights" viewBox="0 0 1080 70"></svg>
+
+<style>
+#live{left:40px;top:84px;display:flex;align-items:center;gap:16px;padding:12px 24px 12px 12px}
+#live .pill{position:relative;background:var(--red);border-radius:12px;padding:4px 18px;font-weight:900;font-size:44px;display:flex;align-items:center;gap:12px}
+#live i{width:18px;height:18px;border-radius:50%;background:var(--cream);animation:tw 1.6s infinite}
+#live svg{position:absolute;left:-18px;top:-32px;width:60px;height:48px;transform:rotate(-18deg)}
+#live b{font-size:34px;font-weight:800;line-height:1}
+#live small{display:block;font-size:27px;font-weight:700;color:var(--lime)}
+#chip{left:40px;top:206px;padding:8px 20px;font-size:32px;font-weight:700;transition:opacity .5s}
+#gift{left:40px;top:274px;padding:10px 20px 10px 14px;display:flex;align-items:center;gap:14px;font-size:30px;font-weight:700;line-height:1.05}
+#gift svg{width:52px;height:52px;flex:none}
+#gift.soon svg{animation:shake .5s infinite}
+@keyframes shake{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+#gift b{display:block;font-size:38px;font-weight:900;color:var(--lime);font-variant-numeric:tabular-nums}
+</style>
+<div class="box" id="live"><div class="pill"><svg viewBox="0 0 58 46"><path d="M6 38C14 14 30 4 50 10L46 22C38 18 30 22 26 38Z" fill="#c8202e"/><rect x="2" y="34" width="34" height="11" rx="5.500" fill="#fbf5e8"/><circle cx="50" cy="10" r="7" fill="#fbf5e8"/></svg><i></i>LIVE</div><b>Golf With an Idiot<small id="timer">0:00 live</small></b></div>
+<div class="box" id="chip">Christmas is close</div>
+<div class="box" id="gift"><svg viewBox="0 0 38 38"><rect x="5" y="16" width="28" height="19" rx="3" fill="#e02e2e"/><rect x="3" y="11" width="32" height="7" rx="2" fill="#f04a4a"/><path d="M17 11h4v24h-4z" fill="#d7ee89"/><path d="M19 11C13 2 6 6 12 11M19 11C25 2 32 6 26 11" stroke="#d7ee89" stroke-width="3" fill="none"/></svg><span>Chat's gift opens in<b id="gt">12:00</b></span></div>
+
+<style>
+#game{right:40px;top:84px;width:300px;padding:14px 12px 16px;text-align:center;border-radius:24px}
+#game h1{font-size:62px;font-weight:900;font-style:italic;line-height:.88}
+#game h1 span{color:var(--lime)}
+#game p{font-size:29px;font-weight:800;margin-top:10px;line-height:1.12}
+#game em{font-style:normal;display:inline-block;min-width:36px;border-radius:8px;color:var(--ink);background:var(--lime)}
+#game em+em,#game .n{background:var(--red)!important;color:var(--cream)!important}
+#wx{right:40px;top:334px;width:300px;padding:10px 16px;display:flex;align-items:center;gap:14px}
+#wx svg{width:62px;height:62px;flex:none}
+#wxa path{transform-origin:32px 32px;transition:transform 1s}
+#wxw{font-size:38px;font-weight:900;line-height:1}
+#wxt{font-size:25px;font-weight:700}
+</style>
+<div class="box cane" id="game"><h1>NAUGHTY<br><span>OR NICE?</span></h1><p>Judge every shot<br><em>1</em> nice &nbsp;<em class="n">2</em> naughty</p></div>
+<div class="box" id="wx"><svg id="wxa" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#d7ee89" stroke-width="3"/><path d="M32 8L44 40 32 33 20 40Z" fill="#d7ee89"/></svg><div><div id="wxw">-- mph</div><div id="wxt">wind</div></div></div>
+
+<style>
+#cart{position:absolute;left:0;top:500px;width:900px;height:170px;transform:translateX(-960px);opacity:0}
+#cart.on{opacity:1;animation:fly 10s linear forwards}
+@keyframes fly{from{transform:translate(-960px,30px) rotate(-1deg)}50%{transform:translate(80px,-14px)}to{transform:translate(1120px,24px) rotate(1deg)}}
+#sign{position:absolute;left:0;top:48px;width:430px;padding:12px 18px;text-align:center;font-size:36px;font-weight:900;line-height:1;background:var(--lime);color:var(--ink);border-radius:12px}
+#cart svg{position:absolute;left:420px;top:0;width:480px;height:170px}
+.leg{animation:trot .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:top center}
+.leg:nth-child(even){animation-delay:-.5s}
+@keyframes trot{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
+#hook,#card{left:40px;right:40px;opacity:0}
+#hook{top:880px;padding:20px 28px;border-left:12px solid var(--lime);font-size:47px;font-weight:900;line-height:1.05;transform:translateX(-110%);transition:transform .7s cubic-bezier(.2,.9,.2,1),opacity .4s}
+#hook small{display:block;font-size:33px;font-weight:700;color:var(--lime);margin-top:5px}
+#card{top:880px;padding:22px 24px 26px;text-align:center;border-radius:26px;transform:translateY(34px) scale(.97);transition:.5s cubic-bezier(.2,.9,.2,1)}
+#hook.on,#card.on{transform:none;opacity:1}
+#card h2{font-size:58px;font-weight:900;font-style:italic;line-height:1}
+#card p{font-size:34px;font-weight:700;color:var(--lime);margin-top:4px}
+#opts{display:flex;gap:16px;margin-top:18px}
+#opts div{flex:1;display:flex;align-items:center;justify-content:center;gap:14px;min-height:84px;border-radius:16px;padding:8px 14px;background:var(--cream);color:var(--ink);font-size:39px;font-weight:900;line-height:1}
+#opts b{flex:none;width:54px;height:54px;line-height:54px;border-radius:12px;background:var(--lime)}
+#opts div:nth-child(2) b{background:var(--red);color:var(--cream)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<div id="cart"><div id="sign"></div><svg viewBox="0 0 480 170">
+<g stroke="#f7f3e1" stroke-width="4" fill="none"><path d="M196 92Q250 78 300 96"/><path d="M0 84H30"/></g>
+<g><path d="M34 34h118l10 8H26z" fill="#d7ee89"/><path d="M44 42v62M146 42l22 56" stroke="#f7f3e1" stroke-width="6"/><path d="M22 104q0-12 14-12h22v-22h44v28h34l12-8h32q22 4 24 30v10H22z" fill="#e02e2e"/><path d="M22 118h182" stroke="#f7f3e1" stroke-width="5"/>
+<circle cx="84" cy="58" r="13" fill="#e8b48c"/><path d="M70 54q2-20 20-18l16 10-8 4H70z" fill="#c8202e"/><circle cx="107" cy="47" r="5" fill="#fff"/><path d="M74 62q10 20 21 0l-2 12H76z" fill="#fff"/>
+<g fill="#10281f" stroke="#f7f3e1" stroke-width="5"><circle cx="56" cy="134" r="18"/><circle cx="172" cy="134" r="18"/></g></g>
+<g id="deer"><g stroke="#7a4a2a" stroke-width="8" stroke-linecap="round"><path class="leg" d="M308 112v34"/><path class="leg" d="M322 112v34"/><path class="leg" d="M366 112v34"/><path class="leg" d="M380 112v34"/></g><path d="M298 104q-2-24 24-24h50q8-24 22-30 20-4 30 10l-4 10-18 4-10 34q-4 10-16 10h-60q-16 0-18-14z" fill="#9a6238"/><circle cx="426" cy="64" r="8" fill="#ff3b3b"/><circle cx="426" cy="64" r="15" fill="#ff3b3b" opacity=".3"/><circle cx="406" cy="56" r="3" fill="#10281f"/><path d="M394 48q-8-22-22-26m14 14-16 2M400 46q2-22 16-30m-12 18 16-2" stroke="#f7f3e1" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M368 84q8 14 26 10" stroke="#d7ee89" stroke-width="7" fill="none"/></g></svg></div>
+<div class="box" id="hook"><span id="ha"></span><small id="hb"></small></div>
+<div class="box cane" id="card"><h2 id="ct"></h2><p id="cp"></p><div id="opts"></div></div>
+
+<script>
+{
+const P=new URLSearchParams(location.search),$=i=>document.getElementById(i);
+if(P.has('preview'))document.body.classList.add('preview');
+const t0=Date.now()-(+P.get('t')||0)*1000,GIFT=Math.max(1,Math.round((+P.get('gift')||12)/3))*180,DARES=P.get('dares')!=='0';
+if(!DARES)$('gift').style.display='none';
+
+/* lights */
+{const c=['#ff5a5a','#7be39a','#ffd36a','#8cc8ff'];let h='<path d="M0 8Q135 40 270 10T540 10T810 10T1080 8" stroke="#1c2a22" stroke-width="3" fill="none"/>';
+for(let i=0;i<17;i++){const x=20+i*65,y=12+26*Math.sin(Math.PI*(x%270)/270),k=c[i%4];h+=`<g style="animation-delay:-${i*.41}s"><circle cx="${x}" cy="${y+12}" r="17" fill="${k}" opacity=".28"/><rect x="${x-4}" y="${y-2}" width="8" height="7" fill="#333"/><ellipse cx="${x}" cy="${y+12}" rx="7" ry="10" fill="${k}"/></g>`}
+$('lights').innerHTML=h}
+
+/* light snow */
+if(P.get('snow')!=='0'){const x=$('snow').getContext('2d'),f=Array.from({length:34},()=>({x:Math.random()*1080,y:Math.random()*1920,r:1.4+Math.random()*3,s:22+Math.random()*48,d:Math.random()*6,a:.35+Math.random()*.4}));let last=0;
+(function draw(t){requestAnimationFrame(draw);if(t-last<32)return;const dt=Math.min((t-last)/1000,.1);last=t;x.clearRect(0,0,1080,1920);x.fillStyle='#fff';for(const k of f){k.y+=k.s*dt;k.d+=dt;k.x+=Math.sin(k.d)*14*dt;if(k.y>1930){k.y=-8;k.x=Math.random()*1080}x.globalAlpha=k.a;x.beginPath();x.arc(k.x,k.y,k.r,0,6.3);x.fill()}})(0)}
+
+/* sunset, Hernando Oaks */
+function sunset(d){const r=Math.PI/180,n=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5),B=r*(360/365)*(n-81),eq=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B),dec=r*23.45*Math.sin(B),la=r*28.497,H=Math.acos((Math.cos(r*90.833)-Math.sin(la)*Math.sin(dec))/(Math.cos(la)*Math.cos(dec)))/r;return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())+(720+4*82.465-eq+4*H)*6e4)}
+let ci=0;function chip(){const n=new Date(),m=Math.round((sunset(n)-n)/6e4),days=Math.round((new Date(n.getFullYear(),11,25)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
+const a=[days>1?days+' days till Christmas':days===1?"It's Christmas Eve":days===0?'Merry Christmas!':'Happy holidays',m>90?'Sunset at '+sunset(n).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):m>0?m+' min of daylight left':'Playing by Rudolph\'s nose'];
+$('chip').style.opacity=0;setTimeout(()=>{$('chip').textContent=a[ci++%2];$('chip').style.opacity=1},500)}
+chip();setInterval(chip,12000);
+
+/* wind */
+const D=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const wind=(v,g,d,f)=>{$('wx').style.display='';$('wxw').textContent=Math.round(v)+' mph '+D[Math.round(d/22.5)%16];$('wxt').textContent=(g>v+4?'gusts '+Math.round(g)+' · ':'')+Math.round(f)+'°F';$('wxa').querySelector('path').style.transform='rotate('+(d+180)+'deg)'};
+async function wx(){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=28.497&longitude=-82.465&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph');if(!r.ok)throw 0;const c=(await r.json()).current;wind(c.wind_speed_10m,c.wind_gusts_10m,c.wind_direction_10m,c.temperature_2m);return}catch{}
+try{const p=(await(await fetch('https://api.weather.gov/stations/KBKV/observations/latest')).json()).properties;if(p.temperature.value==null)throw 0;wind((p.windSpeed.value||0)/1.609,(p.windGust?.value||0)/1.609,p.windDirection.value||0,p.temperature.value*1.8+32)}catch{if($('wxw').textContent[0]==='-')$('wx').style.display='none'}}
+wx();setInterval(wx,3e5);
+
+/* words */
+const HOOKS=[['Just swiped in? Two idiots, 18 holes.','You decide: naughty or nice.'],['A gift opens for chat every '+GIFT/60+' minutes.','You pick what I have to do.','gift'],['Where are you watching from?','Drop it in chat, I\'ll shout you out.'],['Who\'s the bigger idiot today?','Type ME or BUDDY.'],['Join the Village Idiots on Discord.','Link in the description. Win Idiot of the Week.'],['Subscribe and you\'re on the nice list.','It\'s the gift that costs $0.'],['Call my next shot before I swing.','Fairway, trees or water?'],['Got a worse swing than mine?','Send it to the Village Idiots Discord.']].filter(h=>DARES||h[2]!=='gift');
+const CARDS=[['NAUGHTY OR NICE?','Judge that last shot',['NICE','NAUGHTY']],['CALL THE NEXT SHOT','Before I swing',['PURE','SLICE']],['WHO WINS THIS HOLE?','Two idiots, one winner',['CARLO','BUDDY']],['CALL THE PUTT','Next one on the green',['DROPS','LUMP OF COAL']],['WHO\'S NAUGHTIER SO FAR?','Chat decides',['CARLO','BUDDY']]];
+const GIFTS=[['Pick my next tee club',['PUTTER','DRIVER']],['Pick how I call the next shot',['AS SANTA','AS A GRINCH']],['Next putt, I go',['ONE-HANDED','EYES CLOSED']],['Who picks my next club?',['CHAT','BUDDY']],['Pick my next swing',['HAPPY GILMORE','SLOW MOTION']],['After my next bad shot, I have to',['SING A CAROL','SAY SORRY TO IT']],['Next hole, my buddy is',['MY CADDIE','MY COMMENTATOR']],['Pick my next chip',['PUTTER','WEDGE']]];
+const SIGNS=['CHAT IS THE JUDGE','SUBSCRIBE = NICE LIST','VILLAGE IDIOTS ON DISCORD','18 HOLES TILL CHRISTMAS'];
+
+const at=(id,s)=>{$(id).classList.add('on');setTimeout(()=>$(id).classList.remove('on'),s*1000)};
+const card=(t,p,o,s)=>{$('ct').textContent=t;$('cp').textContent=p;$('opts').replaceChildren(...o.map((w,i)=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=i+1;d.append(b,w);return d}));at('card',s)};
+const hook=n=>{const h=HOOKS[n%HOOKS.length];$('ha').textContent=h[0];$('hb').textContent=h[1];at('hook',10)};
+
+/* one clock runs everything, so two things never show at once. 3-minute loop; a gift replaces the start of a loop. */
+const mm=s=>(s>=3600?Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0'):Math.floor(s/60))+':'+String(s%60).padStart(2,'0');
+let prev=-1;
+function tick(){const now=Math.floor((Date.now()-t0)/1000);if(now===prev)return;
+$('timer').textContent=mm(now)+' live';
+const left=GIFT-now%GIFT;$('gt').textContent=mm(left);$('gift').classList.toggle('soon',left<=20);
+for(let s=Math.max(prev+1,now-2);s<=now;s++){const k=s%180,n=Math.floor(s/180),g=DARES&&s>=GIFT&&s%GIFT<60;
+ if(g){if(s%GIFT===0){const q=GIFTS[(s/GIFT-1)%GIFTS.length];card('GIFT TIME!',q[0],q[1],45)}continue}
+ if(k===5)hook(n*3);if(k===35)card(...CARDS[n*2%CARDS.length],25);if(k===72)hook(n*3+1);if(k===98){$('sign').textContent=SIGNS[n%SIGNS.length];at('cart',10)}if(k===122)card(...CARDS[(n*2+1)%CARDS.length],25);if(k===160)hook(n*3+2)}
+prev=now}
+tick();setInterval(tick,250);
+}
+</script>
+</body>
+</html>
