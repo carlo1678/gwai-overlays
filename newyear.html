@@ -8,19 +8,22 @@
 <style>
 :root{--glass:rgba(12,18,38,.72);--gold:#f3cf73;--cream:#fbf5e8;--red:#d92b36}
 *{box-sizing:border-box;margin:0}
-html,body{background:transparent;width:1080px;height:1920px;overflow:hidden;font-family:'Barlow Condensed','Arial Narrow',sans-serif;color:var(--cream)}
+/* one design pixel = 1/1080 of the widget's width, so the layout is the same whatever size the app gives the page.
+   Phones taller than 9:16 hide about 98 design pixels on each side, so everything stays 120 in. */
+html{--u:calc(100vw/1080)}
+html,body{background:transparent;width:100%;height:100%;overflow:hidden;font-family:'Barlow Condensed','Arial Narrow',sans-serif;color:var(--cream);-webkit-text-size-adjust:100%}
 body.preview{background:linear-gradient(#24324a,#8a6a66 45%,#e9b27e 62%,#2b5a33 63%,#3f7d3a)}
-#fw{position:absolute;left:0;top:150px;pointer-events:none}
-.bar{position:absolute;display:flex;align-items:center;height:62px;background:var(--glass);border-radius:14px;border-bottom:3px solid var(--gold);white-space:nowrap;font-size:33px;font-weight:700;line-height:1}
-#live{left:40px;top:84px;padding:0 20px 0 9px;gap:14px;font-weight:800}
-#live span{display:flex;align-items:center;gap:9px;background:var(--red);border-radius:9px;height:43px;padding:0 13px;font-weight:900}
-#live i{width:14px;height:14px;border-radius:50%;background:var(--cream)}
+#fw{position:absolute;left:0;top:calc(150*var(--u));width:100vw;height:calc(560*var(--u));pointer-events:none}
+.bar{position:absolute;display:flex;align-items:center;height:1.8em;background:var(--glass);border-radius:.4em;border-bottom:.09em solid var(--gold);white-space:nowrap;font-size:calc(35*var(--u));font-weight:700;line-height:1}
+#live{left:calc(120*var(--u));top:calc(114*var(--u));padding:0 .5em 0 .26em;gap:.38em;font-weight:800}
+#live span{display:flex;align-items:center;gap:.24em;background:var(--red);border-radius:.26em;height:1.28em;padding:0 .34em;font-weight:900}
+#live i{width:.4em;height:.4em;border-radius:50%;background:var(--cream)}
 #timer{color:var(--gold);font-variant-numeric:tabular-nums}
-#ny{right:40px;top:84px;padding:0 20px 0 14px;gap:11px;font-weight:800;color:var(--gold)}
-#ny svg{width:32px;height:32px}
-#line{left:40px;top:160px;height:56px;padding:0 20px;gap:11px;border-bottom:0;font-size:32px;opacity:0;transform:translateY(-10px);transition:opacity .6s,transform .6s}
+#ny{right:calc(120*var(--u));top:calc(114*var(--u));padding:0 .5em 0 .36em;gap:.28em;font-weight:800;color:var(--gold)}
+#ny svg{width:.9em;height:.9em}
+#line{left:calc(120*var(--u));top:calc(187*var(--u));height:1.7em;padding:0 .55em;gap:.32em;border-bottom:0;font-size:calc(34*var(--u));opacity:0;transform:translateY(-.3em);transition:opacity .6s,transform .6s}
 #line.on{opacity:1;transform:none}
-#line b{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:9px;background:var(--gold);color:#0c1226;font-weight:900}
+#line b{display:inline-flex;align-items:center;justify-content:center;width:1.16em;height:1.16em;border-radius:.26em;background:var(--gold);color:#0c1226;font-weight:900}
 #line b.no{background:var(--red);color:var(--cream)}
 </style>
 </head>
@@ -31,11 +34,12 @@ body.preview{background:linear-gradient(#24324a,#8a6a66 45%,#e9b27e 62%,#2b5a33 
 <div class="bar" id="line"></div>
 <script>
 {
-/* options: ?preview shows a fake background (?preview=dark a black one), ?chat=0 hides the "call my shot" line, ?fireworks=0 turns fireworks off */
+/* options: ?preview shows a fake background (?preview=dark a black one), ?chat=0 hides the "call my shot" line, ?fireworks=0 turns fireworks off,
+   ?t=600 starts the timer at 10 minutes */
 const P=new URLSearchParams(location.search),$=i=>document.getElementById(i);
 if(P.has('preview'))document.body.classList.add('preview');
 if(P.get('preview')==='dark')document.body.style.background='#000';
-const t0=Date.now();
+const t0=Date.now()-(+P.get('t')||0)*1000;
 
 /* live timer: starts when the widget loads */
 const timer=()=>{const s=Math.floor((Date.now()-t0)/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);$('timer').textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
@@ -77,7 +81,7 @@ function draw(t){if(!q.length){c.clearRect(0,0,1080,560);run=false;return}
   for(const p of b.p){const cx=Math.cos(p.a)*p.k*b.R,sy=Math.sin(p.a)*p.k*b.R,x=b.x+cx*e,y=b.y+sy*e+g;c.beginPath();c.moveTo(b.x+cx*e0,b.y+sy*e0+g*.8);c.lineTo(x,y);c.stroke();c.beginPath();c.arc(x,y,2.8,0,6.283);c.fill()}}
  q=q.filter(b=>b.t<3.3)}
 let side=0;
-function show(){const n=1+Math.floor(Math.random()*3);for(let i=0;i<n;i++){side^=1;burst((side?800:130)+Math.random()*150,i*.9)}
+function show(){const n=1+Math.floor(Math.random()*3);for(let i=0;i<n;i++){side^=1;burst((side?725:245)+Math.random()*110,i*.9)}
  if(!run){run=true;last=performance.now();requestAnimationFrame(draw)}
  setTimeout(show,45000+Math.random()*30000)}
 setTimeout(show,8000);
