@@ -28,9 +28,11 @@ body.preview{background:linear-gradient(#24324a,#8a6a66 45%,#e9b27e 62%,#2b5a33 
 #line{position:absolute;left:calc(70*var(--u));top:0;height:calc(80*var(--u));display:flex;align-items:center;font-size:calc(56*var(--u))}
 #txt{position:relative;clip-path:inset(-20% 100% -20% 0)}
 #txt.write{clip-path:inset(-20% -3% -20% 0);transition:clip-path 1.3s linear}
-#txt svg{position:absolute;left:-2%;top:18%;width:104%;height:70%;overflow:visible}
-#txt path{fill:none;stroke:var(--red);stroke-width:7;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1}
-#txt.cut path{stroke-dashoffset:0;transition:stroke-dashoffset .55s ease-in}
+/* the cross-out is always drawn; its box opens from left to right */
+#txt i{position:absolute;left:-2%;top:18%;width:104%;height:70%;clip-path:inset(-40% 104% -40% -4%)}
+#txt.cut i{clip-path:inset(-40% -4% -40% -4%);transition:clip-path .55s ease-in}
+#txt svg{display:block;width:100%;height:100%;overflow:visible}
+#txt path{fill:none;stroke:var(--red);stroke-width:calc(7*var(--u));stroke-linecap:round;vector-effect:non-scaling-stroke}
 #end{margin-left:calc(26*var(--u));font-size:calc(46*var(--u));color:var(--red);opacity:0;transform:scale(1.5) rotate(-3deg);transition:opacity .15s,transform .3s cubic-bezier(.3,1.5,.5,1)}
 #end.on{opacity:1;transform:rotate(-3deg)}
 </style>
@@ -80,7 +82,7 @@ const tip=s=>{if($('tip').textContent===s)return;$('tip').classList.add('swap');
 function next(){
  const [a,b,c]=LINES[i++%LINES.length],T=$('txt'),E=$('end');
  T.className='';E.className='';T.textContent=a;E.textContent=b||'';
- T.insertAdjacentHTML('beforeend','<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path pathLength="1" d="M0 12 C20 6 34 15 52 9 S84 13 100 7"/></svg>');
+ T.insertAdjacentHTML('beforeend','<i><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M0 12 C20 6 34 15 52 9 S84 13 100 7"/></svg></i>');
  $('page').classList.add('on');tip(c||GUESS);
  setTimeout(()=>T.classList.add('write'),450);
  if(b){setTimeout(()=>T.classList.add('cut'),17000);setTimeout(()=>E.classList.add('on'),17600)}
