@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>GWAI chill overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Shrikhand&display=swap" rel="stylesheet">
+<style>
+/* one design pixel = 1/1080 of the widget's width; everything stays 120 in because phones crop the sides */
+html{--u:calc(100vw/1080);--ink:#1d2b2a;--cream:#fff3dc;--coral:#ff6f4e;--gold:#ffc145;--teal:#2fa39a}
+*{box-sizing:border-box;margin:0}
+html,body{background:transparent;width:100%;height:100%;overflow:hidden;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;color:var(--cream);-webkit-text-size-adjust:100%}
+body.preview{background:linear-gradient(#24324a,#8a6a66 45%,#e9b27e 62%,#2b5a33 63%,#3f7d3a)}
+.row{position:absolute;left:calc(120*var(--u));white-space:nowrap;line-height:1;display:flex;align-items:center}
+#top{top:calc(112*var(--u));right:calc(120*var(--u));justify-content:space-between;font-size:calc(38*var(--u))}
+#live{display:flex;align-items:center;gap:.36em;height:1.6em;padding:0 .6em 0 .26em;background:rgba(29,43,42,.8);border-radius:.8em;font-variant-numeric:tabular-nums}
+#live b{display:flex;align-items:center;height:1.14em;padding:0 .5em;border-radius:.57em;background:#e02b2b;font-weight:800}
+#tag{display:flex;align-items:center;height:calc(61*var(--u));padding:0 calc(26*var(--u)) calc(2*var(--u));border-radius:calc(31*var(--u));background:linear-gradient(var(--cream) 78%,var(--gold) 78% 86%,var(--coral) 86% 93%,var(--teal) 93%);color:var(--ink);font:400 calc(34*var(--u))/1 'Shrikhand',Georgia,serif}
+#ask{top:calc(188*var(--u));width:max-content;height:1.72em;padding:0 .6em 0 .5em;gap:.4em;background:rgba(29,43,42,.8);border-radius:.86em;font-size:calc(41*var(--u));opacity:0;transform:translateX(-.6em);transition:opacity .8s,transform .8s ease-out}
+#ask.on{opacity:1;transform:none}
+#ask svg{width:.86em;height:.86em;flex:none}
+#ask b{display:flex;align-items:center;justify-content:center;width:1.16em;height:1.16em;border-radius:50%;background:var(--gold);color:var(--ink);font-weight:800}
+#ask b+span+b{background:var(--coral)}
+#ask b+span+b+span+b{background:var(--teal);color:var(--cream)}
+</style>
+</head>
+<body>
+<div class="row" id="top"><div id="live"><b>LIVE</b><span id="timer">0:00</span></div><div id="tag">Chill round</div></div>
+<div class="row" id="ask"></div>
+<script>
+{
+/* ?cam=0 drops the camera vote, ?preview shows a fake background, ?t=600 starts the timer at 10 minutes, ?q=3 starts on line 3 */
+const P=new URLSearchParams(location.search),$=i=>document.getElementById(i);
+if(P.has('preview'))document.body.classList.add('preview');
+const t0=Date.now()-(+P.get('t')||0)*1000;
+const timer=()=>{const s=Math.floor((Date.now()-t0)/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);$('timer').textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
+timer();setInterval(timer,1000);
+/* a line, then its numbered choices if it has any */
+const LINES=[
+ ['Where are you watching from?'],
+ ['Name this ball before I lose it'],
+ ['Next camera:','Low','Behind','Cart'],
+ ['Pick my next club'],
+ ['Where\u2019s this going?','Fairway','Trouble'],
+ ['Rate that swing, 1 to 10'],
+ ['I need an excuse for that one'],
+ ['This hole:','Par','Bogey','Worse'],
+ ['What\u2019s your worst shot ever?'],
+ ['Ask me anything'],
+ ['What did you shoot last round?'],
+ ['Give me one swing thought']
+].filter(l=>l[0]!=='Next camera:'||P.get('cam')!=='0');
+const bubble='<svg viewBox="0 0 32 32"><path fill="#fff3dc" d="M6 4h20a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H15l-8 6v-6H6a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z"/><path stroke="#1d2b2a" stroke-width="4.400" stroke-linecap="round" d="M10 14h0M16 14h0M22 14h0"/></svg>';
+let i=Math.max(0,(+P.get('q')||1)-1);
+/* 20 seconds on, 10 off */
+const ask=()=>{const [q,...a]=LINES[i++%LINES.length];$('ask').innerHTML=bubble+'<span>'+q+'</span>'+a.map((x,n)=>'<b>'+(n+1)+'</b><span>'+x+'</span>').join('');$('ask').classList.add('on');setTimeout(()=>$('ask').classList.remove('on'),20000)};
+setTimeout(ask,1500);setInterval(ask,30000);
+}
+</script>
+</body>
+</html>
