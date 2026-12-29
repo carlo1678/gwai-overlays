@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>GWAI putt overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#1b6b30;--g2:#217a39;--white:#fff;--ink:#0f3a1c;--red:#e0262f;--yel:#ffd62e}
+*{box-sizing:border-box;margin:0}
+/* one design pixel = 1/1080 of the widget's width. Phones taller than 9:16 hide about 98 design pixels
+   on each side, so everything stays 120 in. */
+html{--u:calc(100vw/1080)}
+html,body{background:transparent;width:100%;height:100%;overflow:hidden;font-family:'Rubik','Arial Rounded MT Bold',Arial,sans-serif;font-weight:800;color:var(--white);-webkit-text-size-adjust:100%}
+body.preview{background:linear-gradient(#24324a,#8a6a66 45%,#e9b27e 62%,#2b5a33 63%,#3f7d3a)}
+.row{position:absolute;left:calc(120*var(--u));right:calc(120*var(--u));white-space:nowrap;line-height:1}
+#top{top:calc(110*var(--u));display:flex;justify-content:space-between;font-size:calc(33*var(--u));color:var(--ink)}
+.pill{display:flex;align-items:center;gap:calc(12*var(--u));height:calc(56*var(--u));padding:0 calc(22*var(--u));background:var(--white);border-radius:calc(28*var(--u));font-variant-numeric:tabular-nums;box-shadow:0 calc(3*var(--u)) calc(10*var(--u)) rgba(0,0,0,.28)}
+#live{padding-left:calc(7*var(--u))}
+#live b{display:flex;align-items:center;height:calc(42*var(--u));padding:0 calc(16*var(--u));border-radius:calc(21*var(--u));background:var(--red);color:var(--white);font-weight:800}
+#tally{transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+#tally.hit{transform:scale(1.1)}
+#tally b{color:#16803a;font-weight:800}
+/* the putting green */
+#green{top:calc(186*var(--u));height:calc(94*var(--u));border-radius:calc(47*var(--u));border:calc(5*var(--u)) solid var(--white);background:repeating-linear-gradient(90deg,var(--g1) 0,var(--g1) calc(60*var(--u)),var(--g2) calc(60*var(--u)),var(--g2) calc(120*var(--u)));box-shadow:0 calc(4*var(--u)) calc(12*var(--u)) rgba(0,0,0,.3);opacity:0;transform:scaleX(.12);transform-origin:0 50%;transition:opacity .25s,transform .55s cubic-bezier(.2,1.1,.4,1)}
+#green.on{opacity:1;transform:none}
+#cup{position:absolute;left:calc(715*var(--u));top:calc(21*var(--u));width:calc(42*var(--u));height:calc(42*var(--u));border-radius:50%;background:#08170c;box-shadow:inset 0 calc(5*var(--u)) 0 #000,0 0 0 calc(3*var(--u)) rgba(255,255,255,.75)}
+#flag{position:absolute;left:calc(734*var(--u));top:calc(-17*var(--u));width:calc(76*var(--u));height:calc(60*var(--u));transform-origin:3% 98%;transition:transform .5s,opacity .4s}
+#green.roll #flag{transform:rotate(38deg);opacity:0}
+#ball{position:absolute;left:0;top:0;width:calc(36*var(--u));height:calc(36*var(--u));border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 38%,#dfe5e0 72%,#b4bfb7);box-shadow:0 calc(4*var(--u)) calc(5*var(--u)) rgba(0,0,0,.4);overflow:hidden}
+#ball i{position:absolute;inset:0;background:radial-gradient(circle,rgba(90,110,96,.5) 24%,transparent 28%) 0 0/calc(11*var(--u)) calc(11*var(--u))}
+#say{position:absolute;left:calc(84*var(--u));width:calc(622*var(--u));top:0;height:100%;display:flex;align-items:center;justify-content:center;gap:calc(13*var(--u));font-size:calc(38*var(--u));transition:opacity .3s}
+#say.off{opacity:0}
+#say b{display:inline-flex;align-items:center;justify-content:center;width:calc(50*var(--u));height:calc(50*var(--u));border-radius:50%;background:var(--yel);color:var(--ink);font-weight:800}
+#say b.n{background:var(--white)}
+#say em{font-style:normal;color:var(--yel)}
+/* time left to guess */
+#clock{position:absolute;left:calc(100*var(--u));width:calc(590*var(--u));bottom:calc(5*var(--u));height:calc(6*var(--u));border-radius:9px;background:var(--yel);transform-origin:0 50%;opacity:0}
+#clock.run{opacity:1;animation:drain 20s linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
+</style>
+</head>
+<body>
+<div class="row" id="top"><div class="pill" id="live"><b>LIVE</b><span id="timer">0:00</span></div><div class="pill" id="tally">Chat, call the putt</div></div>
+<div class="row" id="green">
+<div id="cup"></div>
+<svg id="flag" viewBox="0 0 76 60"><path d="M2 59V3" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M4 3h62l-13 15 13 15H4z" fill="#e0262f"/><text x="27" y="27" font-size="24" font-weight="800" fill="#fff" text-anchor="middle">27</text></svg>
+<div id="say"></div><div id="clock"></div><div id="ball"><i></i></div>
+</div>
+<script>
+{
+/* ?preview shows a fake background (?preview=dark a black one), ?t=600 starts the timer at 10 minutes,
+   ?gap=60 waits 60 seconds between putts (30 if left out), ?end=in, lip, short or long fixes how every putt ends, for testing */
+const P=new URLSearchParams(location.search),$=i=>document.getElementById(i);
+if(P.has('preview'))document.body.classList.add('preview');
+if(P.get('preview')==='dark')document.body.style.background='#000';
+const t0=Date.now()-(+P.get('t')||0)*1000;
+const timer=()=>{const s=Math.floor((Date.now()-t0)/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);$('timer').textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
+timer();setInterval(timer,1000);
+
+const GAP=Math.max(5,+P.get('gap')||30)*1000;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const ASK=['Does it drop?','In or out?','Chat, is it in?'];
+const SAY={in:['In the cup!','Dead center!','Drained it!'],lip:['Lipped out!','Robbed!'],short:['Left it short!','Not enough!'],long:['Way too hard!','Blew it past!']};
+const BALL=18,X0=44,Y0=42,CX=736,CY=42;
+let made=0,tries=0;
+/* where the ball is: x, y, size. All in design pixels */
+function put(x,y,k=1){const u='*var(--u))';$('ball').style.transform='translate(calc('+(x-BALL).toFixed(1)+u+',calc('+(y-BALL).toFixed(1)+u+') scale('+k.toFixed(3)+')';$('ball').firstChild.style.backgroundPosition='calc('+(x*.9%11).toFixed(1)+u+' 0'}
+const ease=(u,p)=>1-Math.pow(1-u,p);
+/* a putt: rolls for 3.4 s to its first stop, then does whatever its ending does */
+function pos(end,s,bend){
+ const u=Math.min(s/3.4,1),b=bend*Math.sin(Math.PI*ease(u,1.7));
+ if(end==='short'){return[X0+(CX-74-X0)*ease(u,2.4),Y0+(CY-Y0)*u+b,1]}
+ if(end==='long'){const e=ease(u,2.1);return[X0+(792-X0)*e,Y0+b*(1-e)+(CY+21-Y0)*Math.min(1,e*1.15),1]}
+ /* in and lip both arrive with speed left at 2.4 s */
+ const v=Math.min(s/2.4,1),e=ease(v,1.55),w=Math.max(0,s-2.4);
+ if(end==='in'){const f=Math.min(w/.35,1);return[X0+(CX-X0)*e,Y0+(CY-Y0)*e+bend*Math.sin(Math.PI*e),1-.45*f]}
+ /* lip: rides round the top of the cup and spits out the way it came */
+ if(!w)return[X0+(CX-22-X0)*e,Y0+(CY-Y0)*e+bend*Math.sin(Math.PI*e),1];
+ const r=Math.min(w/.62,1),an=Math.PI*(1+1.5*r);
+ if(r<1)return[CX+22*Math.cos(an),CY+22*Math.sin(an),1];
+ const o=ease(Math.min((w-.62)/.9,1),2.2);return[CX-62*o,CY+22+4*o,1];
+}
+function roll(end,done){
+ const bend=(Math.random()<.5?-1:1)*(6+Math.random()*9),T0=performance.now(),LEN={in:2.85,lip:4,short:3.5,long:3.5}[end];
+ const step=()=>{const s=(performance.now()-T0)/1000,[x,y,k]=pos(end,s,bend);put(x,y,k);
+  $('ball').style.opacity=end==='in'&&s>2.62?Math.max(0,1-(s-2.62)/.2):1;
+  if(s<LEN)requestAnimationFrame(step);else done()};
+ step();
+}
+function putt(){
+ const end=P.get('end')||(Math.random()<.5?'in':pick(['lip','lip','short','long'])),G=$('green'),S=$('say'),C=$('clock');
+ put(X0,Y0);$('ball').style.opacity=1;G.classList.remove('roll');
+ S.innerHTML=pick(ASK)+' <b>1</b>Yes <b class="n">2</b>No';S.className='';G.classList.add('on');
+ setTimeout(()=>C.classList.add('run'),600);
+ setTimeout(()=>{C.classList.remove('run');S.className='off';G.classList.add('roll');
+  setTimeout(()=>roll(end,()=>{
+   tries++;if(end==='in')made++;
+   S.innerHTML='<em>'+pick(SAY[end])+'</em> Who called it?';S.className='';
+   $('tally').innerHTML='Fake putts made&nbsp;<b>'+made+' of '+tries+'</b>';$('tally').classList.add('hit');setTimeout(()=>$('tally').classList.remove('hit'),350);
+   setTimeout(()=>G.classList.remove('on'),7500);
+   setTimeout(putt,7500+GAP);
+  }),450);
+ },20600);
+}
+setTimeout(putt,2500);
+}
+</script>
+</body>
+</html>
