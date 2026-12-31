@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>GWAI chat bet overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#1b6b30;--g2:#217a39;--white:#fff;--ink:#0f3a1c;--red:#e0262f;--yel:#ffd62e}
+*{box-sizing:border-box;margin:0}
+/* one design pixel = 1/1080 of the widget's width. Phones taller than 9:16 hide about 98 design pixels
+   on each side, so everything stays 120 in. */
+html{--u:calc(100vw/1080)}
+html,body{background:transparent;width:100%;height:100%;overflow:hidden;font-family:'Rubik','Arial Rounded MT Bold',Arial,sans-serif;font-weight:800;color:var(--white);-webkit-text-size-adjust:100%}
+body.preview{background:linear-gradient(#24324a,#8a6a66 45%,#e9b27e 62%,#2b5a33 63%,#3f7d3a)}
+.row{position:absolute;left:calc(120*var(--u));right:calc(120*var(--u));white-space:nowrap;line-height:1}
+#top{top:calc(110*var(--u));display:flex;justify-content:space-between;font-size:calc(33*var(--u));color:var(--ink)}
+.pill{display:flex;align-items:center;gap:calc(12*var(--u));height:calc(56*var(--u));padding:0 calc(22*var(--u));background:var(--white);border-radius:calc(28*var(--u));font-variant-numeric:tabular-nums;box-shadow:0 calc(3*var(--u)) calc(10*var(--u)) rgba(0,0,0,.28)}
+#live{padding-left:calc(7*var(--u))}
+#live b{display:flex;align-items:center;height:calc(42*var(--u));padding:0 calc(16*var(--u));border-radius:calc(21*var(--u));background:var(--red);color:var(--white);font-weight:800}
+#tally{transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+#tally.hit{transform:scale(1.08)}
+/* the bet: the question on a strip of green, the split under it */
+#bet{top:calc(186*var(--u));height:calc(134*var(--u));border-radius:calc(34*var(--u));border:calc(5*var(--u)) solid var(--white);overflow:hidden;background:repeating-linear-gradient(90deg,var(--g1) 0,var(--g1) calc(60*var(--u)),var(--g2) calc(60*var(--u)),var(--g2) calc(120*var(--u)));box-shadow:0 calc(4*var(--u)) calc(12*var(--u)) rgba(0,0,0,.3)}
+#q{height:calc(64*var(--u));display:flex;align-items:center;justify-content:center;font-size:calc(var(--qs,38)*var(--u))}
+#split{position:relative;height:calc(60*var(--u));background:var(--white);color:var(--ink);font-size:calc(32*var(--u))}
+#fill{position:absolute;inset:0 auto 0 0;width:50%;background:var(--yel);transition:width .6s cubic-bezier(.3,1,.4,1)}
+#split span{position:absolute;top:0;height:100%;display:flex;align-items:center}
+#yes{left:calc(22*var(--u))}
+#no{right:calc(22*var(--u))}
+#bet.done #q{color:var(--yel)}
+/* one chat message, only when it was picked by hand */
+#pick{top:calc(340*var(--u));white-space:normal;padding:calc(18*var(--u)) calc(26*var(--u));border-radius:calc(28*var(--u));background:var(--white);color:var(--ink);font-size:calc(34*var(--u));line-height:1.22;overflow-wrap:anywhere;box-shadow:0 calc(4*var(--u)) calc(12*var(--u)) rgba(0,0,0,.3);opacity:0;transform:translateY(calc(-18*var(--u)));transition:opacity .3s,transform .4s cubic-bezier(.2,1.2,.4,1)}
+#pick.on{opacity:1;transform:none}
+#pick b{display:block;font-size:calc(27*var(--u));color:#16803a}
+#check{top:calc(66*var(--u));font-size:calc(28*var(--u));display:none;text-shadow:0 0 4px #000}
+</style>
+</head>
+<body>
+<div class="row" id="check"></div>
+<div class="row" id="top"><div class="pill" id="live"><b>LIVE</b><span id="timer">0:00</span></div><div class="pill" id="tally"></div></div>
+<div class="row" id="bet"><div id="q"></div><div id="split"><div id="fill"></div><span id="yes"></span><span id="no"></span></div></div>
+<div class="row" id="pick"><b></b><span></span></div>
+<script>
+{
+/* Chat types 1 or 2 (yes or no) and the split moves. One vote each; a new vote replaces the old one.
+   Nobody's message is shown, only counted, unless it was picked by hand and ?picks=1 is on.
+   #s=CODE    the private chat reader code. Only ever type it into the widget's own address, never into this file.
+   ?q=        the question (also set by the host typing "!bet the question" in chat; "!yes" or "!no" ends it)
+   ?picks=1   also show messages picked in the chat reader, 12 seconds each
+   ?names=0   don't show who just voted
+   ?demo      made-up chat, nothing connected, marked TEST
+   ?check     shows whether the chat reader is connected
+   ?reset     forget saved votes. ?preview fake background (?preview=dark a black one). ?t=600 starts the timer at 10 minutes */
+const P=new URLSearchParams(location.search),H=new URLSearchParams(location.hash.slice(1)),$=i=>document.getElementById(i);
+const DEMO=P.has('demo'),PICKS=P.get('picks')==='1',NAMES=P.get('names')!=='0',KEY='gwai-chat-bet';
+if(P.has('preview'))document.body.classList.add('preview');
+if(P.get('preview')==='dark')document.body.style.background='#000';
+let q=(P.get('q')||'Do I break 40 today?').slice(0,60),votes={},over='',t0=Date.now()-(+P.get('t')||0)*1000;
+/* a reload in the middle of a stream keeps the votes; anything older than 20 minutes is a different day */
+try{if(P.has('reset'))localStorage.removeItem(KEY);
+ const s=JSON.parse(localStorage.getItem(KEY)||'null');
+ if(s&&!DEMO&&Date.now()-s.at<12e5){q=s.q;votes=s.votes;over=s.over;t0=s.t0}}catch(e){}
+const save=()=>{if(!DEMO)try{localStorage.setItem(KEY,JSON.stringify({q,votes,over,t0,at:Date.now()}))}catch(e){}};
+setInterval(save,30000);
+const timer=()=>{const s=Math.floor((Date.now()-t0)/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);$('timer').textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
+timer();setInterval(timer,1000);
+if(DEMO)$('live').firstChild.textContent='TEST';
+
+/* chat can hold HTML: read it as plain text only, in a document that never runs or loads anything */
+const plain=(h,n)=>{const t=(new DOMParser().parseFromString(String(h??''),'text/html').body.textContent||'').replace(/\s+/g,' ').trim(),a=[...t];return a.length>n?a.slice(0,n-1).join('').trim()+'\u2026':t};
+let note=0;
+function say(t){$('tally').textContent=t;$('tally').classList.add('hit');setTimeout(()=>$('tally').classList.remove('hit'),300)}
+function rest(){const n=Object.keys(votes).length;$('tally').textContent=over?'Bets are closed':n?n+(n===1?' bet in':' bets in'):'Type 1 or 2 in chat'}
+function draw(){
+ const v=Object.values(votes),n=v.length,y=v.filter(x=>x===1).length,p=n?Math.round(100*y/n):50;
+ $('q').textContent=over?(over==='yes'?'Yes! ':'No! ')+(over==='yes'?y:n-y)+' of '+n+' called it':q;
+ $('bet').className='row'+(over?' done':'');
+ $('bet').style.setProperty('--qs',Math.min(38,Math.floor(1330/$('q').textContent.length)));
+ $('fill').style.width=(n?Math.min(80,Math.max(20,p)):50)+'%';
+ $('yes').textContent='1 Yes'+(n?' '+p+'%':'');$('no').textContent=(n?100-p+'% ':'')+'No 2';
+}
+function heard(m){
+ if(!m||typeof m!=='object'||m.event||m.bot||!m.chatname)return;
+ const text=plain(m.chatmessage,200),name=plain(m.chatname,16);
+ const cmd=(m.host||m.admin)&&/^!(bet|yes|no)\b\s*(.*)$/i.exec(text);
+ if(cmd){const c=cmd[1].toLowerCase();
+  if(c==='bet'){votes={};over='';if(cmd[2])q=cmd[2].slice(0,60)}else over=c;
+  save();draw();rest();return}
+ const hit=!over&&/^(1|2|yes|no)[\s!.]*$/i.exec(text);if(!hit)return;
+ const v=/^(1|yes)/i.test(hit[1])?1:2;
+ votes[(m.type||'')+':'+(m.userid||m.chatname)]=v;save();draw();
+ if(NAMES&&name){say(name+' says '+(v===1?'yes':'no'));clearTimeout(note);note=setTimeout(rest,2500)}else rest();
+}
+let hide=0;
+function picked(m){
+ clearTimeout(hide);
+ const name=m&&plain(m.chatname,24),text=m&&plain(m.chatmessage,90);
+ if(!name||!text||m.event){$('pick').classList.remove('on');return}
+ $('pick').firstChild.textContent=name;$('pick').lastChild.textContent=text;$('pick').classList.add('on');
+ hide=setTimeout(()=>$('pick').classList.remove('on'),12000);
+}
+draw();rest();
+
+/* the chat reader's relay: channel 4 is every message (votes), channel 2 is what gets picked by hand */
+const state={};
+function status(ch,s){state[ch]=s;if(P.has('check')){$('check').style.display='block';$('check').textContent=Object.entries(state).map(([c,s])=>(c==='4'?'Chat ':'Picks ')+s).join('   ')}}
+function unwrap(d){let m;try{m=JSON.parse(d)}catch(e){return}
+ if(m&&typeof m==='object'){if('overlayNinja'in m)m=m.overlayNinja;if(m&&m.action==='clearOverlay')return false;if(m&&m.action==='content')m=m.value;if(m&&typeof m==='object'&&'contents'in m)m=m.contents}
+ return m}
+function listen(code,ch,on){
+ let ws,wait=2000,last=Date.now(),retry=0;
+ const open=()=>{clearTimeout(retry);status(ch,'connecting');
+  const w=ws=new WebSocket('wss://io.socialstream.ninja');
+  w.onopen=()=>{wait=2000;last=Date.now();w.send(JSON.stringify({join:code,in:ch,out:3}));status(ch,'connected')};
+  w.onmessage=e=>{last=Date.now();const m=unwrap(e.data);if(m!==undefined)try{on(m)}catch(x){}};
+  w.onclose=()=>{if(w!==ws)return;status(ch,'reconnecting');retry=setTimeout(open,wait);wait=Math.min(wait*2,30000)}};
+ /* a phone that changes cell towers can hold a dead line open: start a fresh one after 4 quiet minutes */
+ const fresh=()=>{const o=ws;ws=null;try{o.close()}catch(e){}open()};
+ setInterval(()=>{if(ws&&ws.readyState===1&&Date.now()-last>240000)fresh()},30000);
+ addEventListener('online',fresh);
+ open();
+}
+const code=H.get('s')||'';
+if(DEMO){
+ const N=['Fairway Phil','Shank Tank','Dana','BogeyBob','Three Putt Pete','Lefty','Sam','Mulligan Fan','Cart Girl Kim','Slice of Life'],say1=['1','1!','yes','2','2','no','2!!','nice swing','is that cart fast?','1 iron please'];
+ const T=['Aim left. More left.','He is one bad bounce from quitting golf','I bet my lunch on this round'];let i=0;
+ const any=a=>a[Math.floor(Math.random()*a.length)];
+ setInterval(()=>heard({chatname:any(N)+(Math.random()<.6?' '+Math.ceil(Math.random()*40):''),chatmessage:any(say1),type:'youtube'}),1300);
+ if(PICKS)setInterval(()=>picked({chatname:any(N),chatmessage:T[i++%T.length],type:'youtube'}),16000);
+}else if(/^[\w-]{6,80}$/.test(code)){listen(code,4,heard);if(PICKS)listen(code,2,picked)}
+else if(P.has('check')){$('check').style.display='block';$('check').textContent='No chat reader code in the address'}
+}
+</script>
+</body>
+</html>
