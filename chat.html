@@ -54,7 +54,10 @@ body.preview{background:linear-gradient(#24324a,#8a6a66 45%,#e9b27e 62%,#2b5a33 
    ?demo      made-up chat, nothing connected, marked TEST
    ?check     shows whether the chat reader is connected
    ?reset     forget saved votes. ?preview fake background (?preview=dark a black one). ?t=600 starts the timer at 10 minutes */
-const P=new URLSearchParams(location.search),H=new URLSearchParams(location.hash.slice(1)),$=i=>document.getElementById(i);
+/* some apps turn the # into %23 or drop it when they save an address, so read both halves together */
+let rest0=location.search.slice(1)+'&'+location.hash.slice(1);
+rest0=rest0.replace(/%(25)*(23|26|3D)/gi,(m,a,c)=>({'23':'&','26':'&','3D':'='})[c.toUpperCase()]);
+const P=new URLSearchParams(rest0),$=i=>document.getElementById(i);
 const DEMO=P.has('demo'),PICKS=P.get('picks')==='1',NAMES=P.get('names')!=='0',KEY='gwai-chat-bet';
 if(P.has('preview'))document.body.classList.add('preview');
 if(P.get('preview')==='dark')document.body.style.background='#000';
@@ -71,9 +74,9 @@ if(DEMO)$('live').firstChild.textContent='TEST';
 
 /* chat can hold HTML: read it as plain text only, in a document that never runs or loads anything */
 const plain=(h,n)=>{const t=(new DOMParser().parseFromString(String(h??''),'text/html').body.textContent||'').replace(/\s+/g,' ').trim(),a=[...t];return a.length>n?a.slice(0,n-1).join('').trim()+'\u2026':t};
-let note=0;
+let note=0,link='';
 function say(t){$('tally').textContent=t;$('tally').classList.add('hit');setTimeout(()=>$('tally').classList.remove('hit'),300)}
-function rest(){const n=Object.keys(votes).length;$('tally').textContent=over?'Bets are closed':n?n+(n===1?' bet in':' bets in'):'Type 1 or 2 in chat'}
+function rest(){const n=Object.keys(votes).length;$('tally').textContent=over?'Bets are closed':link||(n?n+(n===1?' bet in':' bets in'):'Type 1 or 2 in chat')}
 function draw(){
  const v=Object.values(votes),n=v.length,y=v.filter(x=>x===1).length,p=n?Math.round(100*y/n):50;
  $('q').textContent=over?(over==='yes'?'Yes! ':'No! ')+(over==='yes'?y:n-y)+' of '+n+' called it':q;
@@ -106,7 +109,9 @@ draw();rest();
 
 /* the chat reader's relay: channel 4 is every message (votes), channel 2 is what gets picked by hand */
 const state={};
-function status(ch,s){state[ch]=s;if(P.has('check')){$('check').style.display='block';$('check').textContent=Object.entries(state).map(([c,s])=>(c==='4'?'Chat ':'Picks ')+s).join('   ')}}
+let once=false;
+/* until the first connection, the corner says what is wrong; later drops reconnect quietly */
+function status(ch,s){state[ch]=s;if(ch===4&&!once){if(s==='connected'){once=true;link=''}else link=s==='connecting'?'Connecting to chat':'Can\u2019t reach chat';rest()}if(P.has('check')){$('check').style.display='block';$('check').textContent=Object.entries(state).map(([c,s])=>(c==='4'?'Chat ':'Picks ')+s).join('   ')}}
 function unwrap(d){let m;try{m=JSON.parse(d)}catch(e){return}
  if(m&&typeof m==='object'){if('overlayNinja'in m)m=m.overlayNinja;if(m&&m.action==='clearOverlay')return false;if(m&&m.action==='content')m=m.value;if(m&&typeof m==='object'&&'contents'in m)m=m.contents}
  return m}
@@ -123,7 +128,7 @@ function listen(code,ch,on){
  addEventListener('online',fresh);
  open();
 }
-const code=H.get('s')||'';
+const code=(P.get('s')||'').trim();
 if(DEMO){
  const N=['Fairway Phil','Shank Tank','Dana','BogeyBob','Three Putt Pete','Lefty','Sam','Mulligan Fan','Cart Girl Kim','Slice of Life'],say1=['1','1!','yes','2','2','no','2!!','nice swing','is that cart fast?','1 iron please'];
  const T=['Aim left. More left.','He is one bad bounce from quitting golf','I bet my lunch on this round'];let i=0;
@@ -131,7 +136,7 @@ if(DEMO){
  setInterval(()=>heard({chatname:any(N)+(Math.random()<.6?' '+Math.ceil(Math.random()*40):''),chatmessage:any(say1),type:'youtube'}),1300);
  if(PICKS)setInterval(()=>picked({chatname:any(N),chatmessage:T[i++%T.length],type:'youtube'}),16000);
 }else if(/^[\w-]{6,80}$/.test(code)){listen(code,4,heard);if(PICKS)listen(code,2,picked)}
-else if(P.has('check')){$('check').style.display='block';$('check').textContent='No chat reader code in the address'}
+else{link='No code in address';rest();if(P.has('check')){$('check').style.display='block';$('check').textContent='No chat reader code in the address'}}
 }
 </script>
 </body>
